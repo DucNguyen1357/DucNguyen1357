@@ -47,7 +47,7 @@ To support the project directly, feel free to open issues for icon suggestions, 
 
 <p align="center">
   <a href="https://skillicons.dev">
-    <img src="https://skillicons.dev/icons?i=blender,c,cs,cpp,dotnet,firebase,gcp,heroku,html,css,java,js,linux,mongodb,mysql,sqlite,nginx,nodejs,py" />
+    <img src="https://skillicons.dev/icons?i=blender,firebase,gcp,heroku,html,css,java,js,linux,mongodb,mysql,sqlite,nginx,nodejs,py" />
   </a>
 </p>
 
