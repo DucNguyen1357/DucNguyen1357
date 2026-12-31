@@ -38,7 +38,7 @@
     <td width="50%" valign="top">
       <h3><a href="https://github.com/DucNguyen1357/Windows-Update-Knockout">Windows Update Knockout</a></h3>
       <p>A tool to toggle Windows Update on or off with just a few clicks.</p>
-      <img src="https://img.shields.io/github/stars/Windows-Update-Knockout?style=flat-square&logo=github&color=a371f7" alt="stars"/>
+      <img src="https://img.shields.io/github/stars/Windows-Update-Knockout/useful-script?style=flat-square&logo=github&color=a371f7" alt="stars"/>
     </td>
     <td width="50%" valign="top">
       <h3><a href="https://fbaio.org">⚡ FB AIO</a></h3>
