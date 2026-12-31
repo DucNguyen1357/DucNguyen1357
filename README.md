@@ -1,6 +1,6 @@
 <a href="https://ducnguyen.xyz/ducnguyentech">
 <p align="center">
-  <picture>
+  <picture> 
     <source media="(prefers-color-scheme: dark)" srcset="./assets/card-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./assets/card-light.svg">
     <img alt="DucNguyen1357 profile card" src="./assets/card-dark.svg">
