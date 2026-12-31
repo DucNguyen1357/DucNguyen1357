@@ -1,5 +1,13 @@
 ![Neofetch Stats](https://neofetch-profile.vercel.app/api?username=DucNguyen1357)
 
+<a href="https://hoangtran99.is-a.dev">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/card-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="./assets/card-light.svg">
+    <img alt="hoang@github — neofetch-style profile card, auto-updated daily" src="./assets/card-dark.svg" width="100%">
+  </picture>
+</a>
+
 <h1 align="center">Hi 👋, I'm DucNguyen</h1>
 <h3 align="center">A passionate Game | Newbie Developer | Batch Programmer | Python | Freelancer from Vietnam</h3>
 
