@@ -48,14 +48,14 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3><a href="https://github.com/DucNguyen1357/Windows-Update-Knockout">IDM Activation Script Việt Hoá</a></h3>
+      <h3><a href="https://github.com/DucNguyen1357/Windows-Update-Knockout">Windows Update Knockout</a></h3>
       <p>Công cụ bật tắt tự động Windows Update chỉ với mấy cái bấm.</p>
       <img src="https://img.shields.io/github/stars/DucNguyen1357/Windows-Update-Knockout?style=flat-square&logo=github&color=a371f7" alt="stars"/>
     </td>
     <td width="50%" valign="top">
-      <h3><a href="https://github.com/DucNguyen1357/IDM-Activation-Script-Viet-Hoa">IDM Activation Script Việt Hoá</a></h3>
-      <p>IDM Activation Script của WindowsAddict được Custom và Việt Hoá lại bởi DucNguyen.</p>
-      <img src="https://img.shields.io/github/stars/DucNguyen1357/IDM-Activation-Script-Viet-Hoa?style=flat-square&logo=github&color=a371f7" alt="stars"/>
+      <h3><a href="https://github.com/DucNguyen1357/1-Click-Suspend-GTA-V">1 Click Suspend GTA V</a></h3>
+      <p>Tập lệnh chạy giúp tạo Session Public Chỉ Có 1 Người cho GTA V Online.</p>
+      <img src="https://img.shields.io/github/stars/DucNguyen1357/1-Click-Suspend-GTA-V?style=flat-square&logo=github&color=a371f7" alt="stars"/>
     </td>
   </tr>
 </table>
