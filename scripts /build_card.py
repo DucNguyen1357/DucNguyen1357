@@ -367,4 +367,6 @@ def main() -> None:
         print(f"Đã tạo {out_path.relative_to(ROOT)}")
 
 
-if __name__ == "__main__": main()
+if __name__ == "__main__":
+    main()
+```[cite: 2, 4]
