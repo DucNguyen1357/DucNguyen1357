@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
-"""Vẽ thẻ kiểu `neofetch` cho README (assets/card-dark.svg + card-light.svg).
+"""Tạo thẻ profile kiểu neofetch (assets/card-dark.svg & assets/card-light.svg).
 
-Chạy trong GitHub Action mỗi ngày với GITHUB_TOKEN để cập nhật số liệu.
-Không có mạng / không có token thì dùng số trong assets/stats.json (cache lần trước),
-nên chạy tay ở máy nào cũng ra được ảnh.
-
-Avatar ASCII màu nằm ở assets/avatar.json — tạo bằng scripts/make_ascii.py.
-Chỉ dùng thư viện chuẩn.
+Chỉ dùng thư viện chuẩn của Python.
+- Khi có mạng & GITHUB_TOKEN (trong GitHub Actions): cập nhật số liệu mới và lưu cache.
+- Khi offline / lỗi API: tự động dùng cache trong assets/stats.json.
 """
 from __future__ import annotations
 
@@ -18,20 +15,16 @@ import pathlib
 import time
 import urllib.error
 import urllib.request
+from typing import Any
 
+# ── Cấu hình cá nhân (sửa tại đây) ─────────────────────────────────────────
 USER = "DucNguyen1357"
-ROOT = pathlib.Path(__file__).resolve().parent.parent
-ASSETS = ROOT / "assets"
-CACHE = ASSETS / "stats.json"
-LOC_CACHE = ASSETS / "loc.json"
-AVATAR = ASSETS / "avatar.json"
 CODING_SINCE = 2019
 
-# ── Nội dung tĩnh: sửa ở đây ────────────────────────────────────────────────
 INFO = [
     ("title", "DucNguyen1357@github"),
     ("OS", "Windows · Android · Linux"),
-    ("Host", " · Software Engineer"),
+    ("Host", "Game · Newbie Dev · Batch · Python · Freelancer"),
     ("Uptime", "{uptime}"),
     ("Kernel", "Utilities · Frontend · Tools"),
     ("IDE", "VS Code + Claude Code + Google Gemini"),
@@ -43,7 +36,6 @@ INFO = [
     ("section", "Contact"),
     ("Email", "contact.ducnguyenwork@gmail.com"),
     ("Web", "ducnguyen.xyz/ducnguyentech"),
-    ("Tools", "fbaio.org"),
     ("blank", None),
     ("section", "GitHub Stats"),
     ("stats1", None),
@@ -51,90 +43,119 @@ INFO = [
     ("loc", None),
 ]
 
-THEMES = {
-    "dark": dict(bg="#0d1117", border="#30363d", fg="#c9d1d9", key="#ffa657",
-                 val="#a5d6ff", dim="#6e7681", acc="#d2a8ff", ok="#3fb950",
-                 add="#3fb950", rm="#f85149", art_dim=1.0),
-    "light": dict(bg="#ffffff", border="#d0d7de", fg="#24292f", key="#953800",
-                  val="#0a3069", dim="#8c959f", acc="#8250df", ok="#1a7f37",
-                  add="#1a7f37", rm="#cf222e", art_dim=1.0, frame="#0d1117"),
+THEMES: dict[str, dict[str, Any]] = {
+    "dark": {
+        "bg": "#0d1117", "border": "#30363d", "fg": "#c9d1d9",
+        "key": "#ffa657", "val": "#a5d6ff", "dim": "#6e7681",
+        "acc": "#d2a8ff", "ok": "#3fb950", "add": "#3fb950",
+        "rm": "#f85149", "art_dim": 1.0, "frame": None,
+    },
+    "light": {
+        "bg": "#ffffff", "border": "#d0d7de", "fg": "#24292f",
+        "key": "#953800", "val": "#0a3069", "dim": "#8c959f",
+        "acc": "#8250df", "ok": "#1a7f37", "add": "#1a7f37",
+        "rm": "#cf222e", "art_dim": 1.0, "frame": "#0d1117",
+    },
+}
+
+# Đường dẫn thư mục
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+ASSETS = ROOT / "assets"
+CACHE_STATS = ASSETS / "stats.json"
+CACHE_LOC = ASSETS / "loc.json"
+AVATAR_JSON = ASSETS / "avatar.json"
+
+# Thông số bố cục SVG
+FS, LH, CW = 14.5, 19.5, 8.7  # Cỡ chữ, chiều cao dòng, chiều rộng ký tự
+TOP, PAD = 34, 26
+INFO_COLS = 60
+
+DEFAULT_STATS = {
+    "repos": 0, "contributed": 0, "stars": 0,
+    "followers": 0, "commits": 0, "loc_add": 0, "loc_del": 0,
 }
 
 
-# ── GitHub API ─────────────────────────────────────────────────────────────
-def _req(method: str, url: str, body: dict | None = None):
+# ── Giao tiếp GitHub API ───────────────────────────────────────────────────
+def api_request(method: str, url: str, body: dict | None = None) -> tuple[int, Any]:
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    data = json.dumps(body).encode() if body else None
+    data = json.dumps(body).encode("utf-8") if body else None
     req = urllib.request.Request(url, data=data, method=method)
     req.add_header("Accept", "application/vnd.github+json")
     req.add_header("User-Agent", "profile-card-builder")
     if token:
         req.add_header("Authorization", f"Bearer {token}")
-    with urllib.request.urlopen(req, timeout=30) as r:
-        raw = r.read()
-        return r.status, (json.loads(raw) if raw else None)
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        raw = resp.read()
+        return resp.status, (json.loads(raw) if raw else None)
 
 
-def gh(path: str):
-    return _req("GET", f"https://api.github.com{path}")[1]
+def gh_get(path: str) -> Any:
+    return api_request("GET", f"https://api.github.com{path}")[1]
 
 
-def graphql(query: str, **variables):
-    _, res = _req("POST", "https://api.github.com/graphql",
-                  {"query": query, "variables": variables})
+def gh_graphql(query: str, **variables: Any) -> dict:
+    _, res = api_request("POST", "https://api.github.com/graphql",
+                         {"query": query, "variables": variables})
     if res.get("errors"):
         raise RuntimeError(res["errors"])
     return res["data"]
 
 
-def own_repos() -> list[dict]:
+def get_own_repos() -> list[dict]:
     repos, page = [], 1
     while True:
-        batch = gh(f"/users/{USER}/repos?per_page=100&type=owner&page={page}")
-        repos += batch
+        batch = gh_get(f"/users/{USER}/repos?per_page=100&type=owner&page={page}")
+        repos.extend(batch)
         if len(batch) < 100:
             break
         page += 1
     return repos
 
 
-def contributed_repos() -> tuple[list[str], int]:
-    """Repo của người khác/tổ chức mà mình đã đóng góp (GitHub chỉ nhớ ~1 năm gần nhất)."""
-    q = """query($login:String!,$after:String){user(login:$login){
-      repositoriesContributedTo(first:100,after:$after,includeUserRepositories:false,
-        contributionTypes:[COMMIT,PULL_REQUEST,REPOSITORY]){
-        totalCount pageInfo{hasNextPage endCursor} nodes{nameWithOwner}}}}"""
+def get_contributed_repos() -> tuple[list[str], int]:
+    query = """
+    query($login: String!, $after: String) {
+      user(login: $login) {
+        repositoriesContributedTo(
+          first: 100, after: $after, includeUserRepositories: false,
+          contributionTypes: [COMMIT, PULL_REQUEST, REPOSITORY]
+        ) {
+          totalCount
+          pageInfo { hasNextPage endCursor }
+          nodes { nameWithOwner }
+        }
+      }
+    }"""
     names, after, total = [], None, 0
     while True:
-        d = graphql(q, login=USER, after=after)["user"]["repositoriesContributedTo"]
-        total = d["totalCount"]
-        names += [n["nameWithOwner"] for n in d["nodes"]]
-        if not d["pageInfo"]["hasNextPage"]:
+        data = gh_graphql(query, login=USER, after=after)["user"]["repositoriesContributedTo"]
+        total = data["totalCount"]
+        names.extend(node["nameWithOwner"] for node in data["nodes"])
+        if not data["pageInfo"]["hasNextPage"]:
             break
-        after = d["pageInfo"]["endCursor"]
+        after = data["pageInfo"]["endCursor"]
     return names, total
 
 
-def loc_for(repos: list[str], cache: dict) -> dict:
-    """Cộng additions/deletions/commits của USER trên từng repo.
-
-    /stats/contributors trả 202 khi GitHub còn đang tính — gọi vòng lại vài lượt,
-    repo nào vẫn chưa xong thì giữ số cũ trong cache thay vì tính là 0.
-    """
-    pending = list(repos)
+def update_loc_cache(repo_names: list[str], cache: dict[str, dict[str, int]]) -> dict[str, dict[str, int]]:
+    pending = list(repo_names)
     for attempt in range(5):
-        still = []
+        still_pending = []
         for name in pending:
             try:
-                status, data = _req("GET", f"https://api.github.com/repos/{name}/stats/contributors")
-            except urllib.error.HTTPError as e:
-                print(f"  {name}: HTTP {e.code}")
+                status, data = api_request("GET", f"https://api.github.com/repos/{name}/stats/contributors")
+            except urllib.error.HTTPError as err:
+                print(f"  [bỏ qua] {name}: HTTP {err.code}")
                 continue
             if status == 202 or not isinstance(data, list):
-                still.append(name)
+                still_pending.append(name)
                 continue
-            me = next((c for c in data if c.get("author") and
-                       c["author"]["login"].lower() == USER.lower()), None)
+
+            me = next(
+                (c for c in data if c.get("author") and c["author"]["login"].lower() == USER.lower()),
+                None,
+            )
             if me:
                 cache[name] = {
                     "add": sum(w["a"] for w in me["weeks"]),
@@ -143,158 +164,176 @@ def loc_for(repos: list[str], cache: dict) -> dict:
                 }
             else:
                 cache.pop(name, None)
-        pending = still
+
+        pending = still_pending
         if not pending:
             break
-        print(f"  waiting on {len(pending)} repos (pass {attempt + 1})")
+        print(f"  đợi GitHub tính {len(pending)} repo (lần {attempt + 1}/5)...")
         time.sleep(15)
+
     if pending:
-        print(f"  kept cached numbers for {len(pending)} repos")
+        print(f"  giữ nguyên số cache cho {len(pending)} repo chưa sẵn sàng")
     return cache
 
 
-def fetch_stats() -> dict:
-    user = gh(f"/users/{USER}")
-    repos = own_repos()
-    own = [r for r in repos if not r.get("fork")]
-    contributed, n_contrib = contributed_repos()
-
-    names = sorted({r["full_name"] for r in own} | set(contributed))
-    loc_cache = json.loads(LOC_CACHE.read_text()) if LOC_CACHE.exists() else {}
-    loc_cache = loc_for(names, loc_cache)
-    LOC_CACHE.write_text(json.dumps(dict(sorted(loc_cache.items())), indent=1) + "\n")
-
-    return {
-        "repos": user["public_repos"],
-        "contributed": n_contrib,
-        "stars": sum(r["stargazers_count"] for r in own),
-        "followers": user["followers"],
-        "commits": sum(v["commits"] for v in loc_cache.values()),
-        "loc_add": sum(v["add"] for v in loc_cache.values()),
-        "loc_del": sum(v["del"] for v in loc_cache.values()),
-    }
-
-
-def load_stats() -> dict:
+def load_stats() -> dict[str, int]:
+    ASSETS.mkdir(parents=True, exist_ok=True)
     try:
-        stats = fetch_stats()
-        CACHE.write_text(json.dumps(stats, indent=2) + "\n")
-        print("stats: live", stats)
+        user = gh_get(f"/users/{USER}")
+        repos = get_own_repos()
+        own = [r for r in repos if not r.get("fork")]
+        contributed, n_contrib = get_contributed_repos()
+
+        repo_names = sorted({r["full_name"] for r in own} | set(contributed))
+        loc_cache = json.loads(CACHE_LOC.read_text(encoding="utf-8")) if CACHE_LOC.exists() else {}
+        loc_cache = update_loc_cache(repo_names, loc_cache)
+        CACHE_LOC.write_text(json.dumps(dict(sorted(loc_cache.items())), indent=1) + "\n", encoding="utf-8")
+
+        stats = {
+            "repos": user["public_repos"],
+            "contributed": n_contrib,
+            "stars": sum(r["stargazers_count"] for r in own),
+            "followers": user["followers"],
+            "commits": sum(v["commits"] for v in loc_cache.values()),
+            "loc_add": sum(v["add"] for v in loc_cache.values()),
+            "loc_del": sum(v["del"] for v in loc_cache.values()),
+        }
+        CACHE_STATS.write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8")
+        print("stats: đã lấy trực tiếp từ GitHub", stats)
         return stats
-    except Exception as e:  # noqa: BLE001 — offline thì dùng cache
-        stats = json.loads(CACHE.read_text())
-        print(f"stats: cache ({e.__class__.__name__}: {e})", stats)
-        return stats
+    except Exception as err:  # noqa: BLE001
+        if CACHE_STATS.exists():
+            stats = json.loads(CACHE_STATS.read_text(encoding="utf-8"))
+            print(f"stats: dùng cache ({type(err).__name__}: {err})")
+            return stats
+        print(f"stats: chưa có cache, dùng số 0 ({type(err).__name__}: {err})")
+        return dict(DEFAULT_STATS)
 
 
-def uptime(today: dt.date) -> str:
-    return f"{today.year - CODING_SINCE} years, {today.month - 1} months (since {CODING_SINCE})"
+# ── Tiện ích tạo SVG ───────────────────────────────────────────────────────
+def esc(text: str) -> str:
+    return html.escape(text, quote=False)
 
 
-# ── Vẽ ─────────────────────────────────────────────────────────────────────
-FS, LH, CW = 14.5, 19.5, 8.7  # cỡ chữ, chiều cao dòng, bề rộng 1 ký tự (ước lượng)
-TOP, PAD = 34, 26
-INFO_COLS = 60  # mọi dòng bên phải dài đúng ngần này ký tự → giá trị thẳng mép phải
+def tspan(cls: str, text: str) -> str:
+    return f'<tspan class="{cls}">{esc(text)}</tspan>'
 
 
-def esc(s: str) -> str:
-    return html.escape(s, quote=False)
+def format_field(key: str, value: str | list[tuple[str, str]], width: int) -> str:
+    parts = [("val", value)] if isinstance(value, str) else value
+    val_len = sum(len(s) for _, s in parts)
+    dots = max(width - len(key) - val_len - 3, 1)
+    return tspan("key", key) + tspan("dim", ": " + "." * dots + " ") + "".join(tspan(c, s) for c, s in parts)
 
 
-def t(cls: str, s: str) -> str:
-    return f'<tspan class="{cls}">{esc(s)}</tspan>'
+def format_kv(key: str, value: str | list[tuple[str, str]]) -> str:
+    return tspan("dim", ". ") + format_field(key, value, INFO_COLS - 2)
 
 
-def field(k: str, v, width: int) -> str:
-    """`Key: ...... value` dài đúng `width` ký tự. v là str hoặc list[(class, text)]."""
-    parts = [("val", v)] if isinstance(v, str) else v
-    vlen = sum(len(s) for _, s in parts)
-    dots = max(width - len(k) - vlen - 3, 1)
-    return t("key", k) + t("dim", ": " + "." * dots + " ") + "".join(t(c, s) for c, s in parts)
+def format_pair(left_item: tuple, right_item: tuple) -> str:
+    left_w = (INFO_COLS - 5) // 2
+    return (
+        tspan("dim", ". ")
+        + format_field(*left_item, left_w)
+        + tspan("dim", " | ")
+        + format_field(*right_item, INFO_COLS - 5 - left_w)
+    )
 
 
-def kv(k, v):
-    return t("dim", ". ") + field(k, v, INFO_COLS - 2)
-
-
-def pair(a, b):
-    left = (INFO_COLS - 5) // 2
-    return t("dim", ". ") + field(*a, left) + t("dim", " | ") + field(*b, INFO_COLS - 5 - left)
-
-
-def info_lines(stats: dict, today: dt.date) -> list[str]:
+def build_info_lines(stats: dict[str, int], today: dt.date) -> list[str]:
+    uptime_str = f"{today.year - CODING_SINCE} years, {today.month - 1} months (since {CODING_SINCE})"
     out = []
     for kind, val in INFO:
         if kind == "title":
-            out.append(t("acc", val) + t("dim", " " + "─" * (INFO_COLS - len(val) - 1)))
+            out.append(tspan("acc", val) + tspan("dim", " " + "─" * (INFO_COLS - len(val) - 1)))
         elif kind == "blank":
             out.append("")
         elif kind == "section":
-            out.append(t("dim", "- ") + t("acc", val) + t("dim", " " + "─" * (INFO_COLS - len(val) - 3)))
+            out.append(tspan("dim", "- ") + tspan("acc", val) + tspan("dim", " " + "─" * (INFO_COLS - len(val) - 3)))
         elif kind == "stats1":
-            out.append(pair(("Repos", [("val", f"{stats['repos']}"), ("dim", " {"),
-                                       ("key", "Contrib"), ("dim", ": "),
-                                       ("val", f"{stats['contributed']}"), ("dim", "}")]),
-                            ("Stars", f"{stats['stars']:,}")))
+            out.append(format_pair(
+                ("Repos", [
+                    ("val", str(stats["repos"])), ("dim", " {"),
+                    ("key", "Contrib"), ("dim", ": "),
+                    ("val", str(stats["contributed"])), ("dim", "}"),
+                ]),
+                ("Stars", f"{stats['stars']:,}"),
+            ))
         elif kind == "stats2":
-            out.append(pair(("Commits", f"{stats['commits']:,}"),
-                            ("Followers", f"{stats['followers']:,}")))
+            out.append(format_pair(
+                ("Commits", f"{stats['commits']:,}"),
+                ("Followers", f"{stats['followers']:,}"),
+            ))
         elif kind == "loc":
-            total = stats["loc_add"] - stats["loc_del"]
-            out.append(kv("Lines of Code", [
-                ("val", f"{total:,}"), ("dim", " ( "),
+            net_loc = stats["loc_add"] - stats["loc_del"]
+            out.append(format_kv("Lines of Code", [
+                ("val", f"{net_loc:,}"), ("dim", " ( "),
                 ("add", f"{stats['loc_add']:,}++"), ("dim", ", "),
-                ("rm", f"{stats['loc_del']:,}--"), ("dim", " )")]))
+                ("rm", f"{stats['loc_del']:,}--"), ("dim", " )"),
+            ]))
         else:
-            out.append(kv(kind, val.format(uptime=uptime(today))))
+            out.append(format_kv(kind, val.format(uptime=uptime_str)))
     return out
 
 
-def shade(hex_color: str, k: float) -> str:
-    if k == 1.0:
+def shade_hex(hex_color: str, factor: float) -> str:
+    if factor == 1.0:
         return hex_color
     r, g, b = (int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
-    return "#%02x%02x%02x" % tuple(int(v * k) for v in (r, g, b))
+    return f"#{int(r * factor):02x}{int(g * factor):02x}{int(b * factor):02x}"
 
 
-def avatar_svg(rows: list, x: float, top: float, k: float) -> str:
-    out = []
+def build_avatar_svg(rows: list, x: float, top: float, dim_factor: float) -> str:
+    svg_rows = []
     for i, row in enumerate(rows):
-        spans, cur, buf = [], None, ""
-        for ch, color in row:  # gộp ký tự liền nhau cùng màu cho file nhẹ
-            color = shade(color, k)
-            if color != cur and buf:
-                spans.append(f'<tspan fill="{cur}">{esc(buf)}</tspan>')
+        spans, cur_color, buf = [], None, ""
+        for ch, color in row:
+            c = shade_hex(color, dim_factor)
+            if c != cur_color and buf:
+                spans.append(f'<tspan fill="{cur_color}">{esc(buf)}</tspan>')
                 buf = ""
-            cur = color
+            cur_color = c
             buf += ch
         if buf:
-            spans.append(f'<tspan fill="{cur}">{esc(buf)}</tspan>')
-        out.append(f'<text x="{x}" y="{top + i * LH:.1f}" class="art" '
-                   f'style="animation-delay:{i * 0.04:.2f}s">{"".join(spans)}</text>')
-    return "\n".join(out)
+            spans.append(f'<tspan fill="{cur_color}">{esc(buf)}</tspan>')
+        svg_rows.append(
+            f'<text x="{x}" y="{top + i * LH:.1f}" class="art" '
+            f'style="animation-delay:{i * 0.04:.2f}s">{"".join(spans)}</text>'
+        )
+    return "\n".join(svg_rows)
 
 
-def render(theme: str, stats: dict, today: dt.date) -> str:
-    c = THEMES[theme]
-    rows = json.loads(AVATAR.read_text())
-    lines = info_lines(stats, today)
-    info_x = PAD + len(rows[0]) * CW + 28
-    W = int(info_x + INFO_COLS * CW + PAD)
-    H = int(TOP + max(len(lines) + 1, len(rows)) * LH)
+def render_svg(theme_name: str, stats: dict[str, int], rows: list, today: dt.date) -> str:
+    c = THEMES[theme_name]
+    lines = build_info_lines(stats, today)
+    art_cols = len(rows[0]) if rows else 0
+    info_x = PAD + art_cols * CW + (28 if art_cols else 0)
+    width = int(info_x + INFO_COLS * CW + PAD)
+    height = int(TOP + max(len(lines) + 1, len(rows)) * LH)
 
-    info = [f'<text x="{info_x:.0f}" y="{TOP + i * LH:.1f}" class="ln" '
-            f'style="animation-delay:{0.3 + i * 0.06:.2f}s">{ln}</text>' for i, ln in enumerate(lines)]
+    info_nodes = [
+        f'<text x="{info_x:.0f}" y="{TOP + i * LH:.1f}" class="ln" '
+        f'style="animation-delay:{0.3 + i * 0.06:.2f}s">{line}</text>'
+        for i, line in enumerate(lines)
+    ]
     cur_y = TOP + len(lines) * LH
     cur_delay = 0.3 + len(lines) * 0.06
-    # nền sáng: ASCII ánh sáng (chỗ sáng = ký tự dày) sẽ bị ngược → đặt avatar trong khung tối
-    frame = ""
-    if c.get("frame"):
-        fw, fh = len(rows[0]) * CW + 20, len(rows) * LH + 12
-        frame = (f'<rect x="{PAD - 10}" y="{TOP - LH + 2:.1f}" width="{fw:.0f}" height="{fh:.0f}" '
-                 f'rx="8" fill="{c['frame']}"/>\n')
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Hoang Tran — neofetch-style profile card">
+    frame_svg = ""
+    if c.get("frame") and rows:
+        fw = art_cols * CW + 20
+        fh = len(rows) * LH + 12
+        frame_color = c["frame"]
+        frame_svg = (
+            f'<rect x="{PAD - 10}" y="{TOP - LH + 2:.1f}" width="{fw:.0f}" '
+            f'height="{fh:.0f}" rx="8" fill="{frame_color}"/>\n'
+        )
+
+    art_svg = build_avatar_svg(rows, PAD, TOP, c["art_dim"])
+    info_block = "\n".join(info_nodes)
+    prompt_user = USER.lower()
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="{esc(USER)} — neofetch-style profile card">
 <style>
   text {{ font-family: ui-monospace, SFMono-Regular, 'JetBrains Mono', Consolas, 'Liberation Mono', Menlo, monospace; font-size: {FS}px; fill: {c['fg']}; white-space: pre; }}
   .key {{ fill: {c['key']}; }} .val {{ fill: {c['val']}; }} .dim {{ fill: {c['dim']}; }}
@@ -308,22 +347,24 @@ def render(theme: str, stats: dict, today: dt.date) -> str:
   @keyframes blink {{ 50% {{ opacity: 0; }} }}
   @media (prefers-reduced-motion: reduce) {{ .ln, .art {{ animation: none; opacity: 1; }} .cur {{ animation: none; }} }}
 </style>
-<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="12" fill="{c['bg']}" stroke="{c['border']}"/>
-{frame}{avatar_svg(rows, PAD, TOP, c['art_dim'])}
-{chr(10).join(info)}
-<text x="{info_x:.0f}" y="{cur_y:.1f}" class="ln" style="animation-delay:{cur_delay:.2f}s"><tspan class="ok">hoang@github</tspan><tspan class="dim">:</tspan><tspan class="val">~</tspan><tspan class="dim">$ </tspan><tspan class="cur">█</tspan><tspan class="dim">   # updated {today.isoformat()}</tspan></text>
+<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="12" fill="{c['bg']}" stroke="{c['border']}"/>
+{frame_svg}{art_svg}
+{info_block}
+<text x="{info_x:.0f}" y="{cur_y:.1f}" class="ln" style="animation-delay:{cur_delay:.2f}s"><tspan class="ok">{esc(prompt_user)}@github</tspan><tspan class="dim">:</tspan><tspan class="val">~</tspan><tspan class="dim">$ </tspan><tspan class="cur">█</tspan><tspan class="dim">   # updated {today.isoformat()}</tspan></text>
 </svg>
 """
 
 
 def main() -> None:
     stats = load_stats()
+    rows = json.loads(AVATAR_JSON.read_text(encoding="utf-8")) if AVATAR_JSON.exists() else []
     today = dt.date.today()
+
+    ASSETS.mkdir(parents=True, exist_ok=True)
     for theme in THEMES:
-        out = ASSETS / f"card-{theme}.svg"
-        out.write_text(render(theme, stats, today))
-        print("wrote", out.relative_to(ROOT))
+        out_path = ASSETS / f"card-{theme}.svg"
+        out_path.write_text(render_svg(theme, stats, rows, today), encoding="utf-8")
+        print(f"Đã tạo {out_path.relative_to(ROOT)}")
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == "__main__": main()
