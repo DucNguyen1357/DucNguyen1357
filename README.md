@@ -31,6 +31,52 @@
 
 - ⚡ Fun fact **I'm super lazy**
 
+## 🏆 Boss fights I've won
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3><a href="https://github.com/DucNguyen1357/Windows-Update-Knockout">Windows Update Knockout</a></h3>
+      <p>A tool to toggle Windows Update on or off with just a few clicks.</p>
+      <img src="https://img.shields.io/github/stars/Windows-Update-Knockout?style=flat-square&logo=github&color=a371f7" alt="stars"/>
+    </td>
+    <td width="50%" valign="top">
+      <h3><a href="https://fbaio.org">⚡ FB AIO</a></h3>
+      <p>All-in-one toolbox for Facebook, Instagram &amp; Threads — downloads, friend filters, deleted-message recovery, stats.</p>
+      <img src="https://img.shields.io/badge/-Chrome_+_Firefox-4285F4?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome and Firefox"/>
+      <img src="https://img.shields.io/badge/-fbaio.org-a371f7?style=flat-square" alt="fbaio.org"/>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3><a href="https://github.com/moba2d-game/core">⚔️ moba2d</a></h3>
+      <p>A 2D MOBA engine where champions &amp; maps live in separate packs — League, Dota, Naruto. Bots, fog of war, map editor.</p>
+      <img src="https://img.shields.io/github/stars/moba2d-game/core?style=flat-square&logo=github&color=a371f7" alt="stars"/>
+      <img src="https://img.shields.io/badge/-TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript"/>
+    </td>
+    <td width="50%" valign="top">
+      <h3><a href="https://github.com/HoangTran0410/tv-remote">📺 TV Remote</a></h3>
+      <p>Drive an Android/Google TV from your phone, computer or a browser. No cloud, no account, no root.</p>
+      <img src="https://img.shields.io/github/stars/HoangTran0410/tv-remote?style=flat-square&logo=github&color=a371f7" alt="stars"/>
+      <img src="https://img.shields.io/badge/-Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin"/>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3><a href="https://time-horizon.pages.dev">⏳ Time Horizon</a></h3>
+      <p>All of history on one scrollable timeline — zoom from 13 billion years ago down to a single day.</p>
+      <img src="https://img.shields.io/github/stars/HoangTran0410/time-horizon?style=flat-square&logo=github&color=a371f7" alt="stars"/>
+      <img src="https://img.shields.io/badge/-Live_demo-22c55e?style=flat-square" alt="live demo"/>
+    </td>
+    <td width="50%" valign="top">
+      <h3><a href="https://github.com/HoangTran0410/gamehub24">🎲 Gamehub24</a></h3>
+      <p>Vietnamese traditional games online — ô ăn quan, cờ cá ngựa, bầu cua. Make a room, send the link, play.</p>
+      <img src="https://img.shields.io/github/stars/HoangTran0410/gamehub24?style=flat-square&logo=github&color=a371f7" alt="stars"/>
+      <img src="https://img.shields.io/badge/-Multiplayer-f97316?style=flat-square" alt="multiplayer"/>
+    </td>
+  </tr>
+</table>
+
 ## Donate💲🤝💖
 
 Thank you so much already for using my projects! If you want to go a step further and support my open source work, buy me a coffee:
