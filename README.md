@@ -1,3 +1,5 @@
+![Neofetch Stats](https://neofetch-profile.vercel.app/api?username=DucNguyen1357)
+
 <h1 align="center">Hi 👋, I'm DucNguyen</h1>
 <h3 align="center">A passionate Game | Newbie Developer | Batch Programmer | Python | Freelancer from Vietnam</h3>
 
